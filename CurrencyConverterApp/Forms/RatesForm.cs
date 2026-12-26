@@ -27,8 +27,30 @@ namespace CurrencyConverterApp.Forms
             this.Shown += (s, e) =>
                 BeginInvoke(new Action(LoadRatesArchive));
 
-            dataFolder = Path.GetFullPath(
-                Path.Combine(Application.StartupPath, @"..\..\Data"));
+            // تحديد مسار Data حسب بيئة التشغيل
+            string startupFolder = Application.StartupPath;
+
+            DirectoryInfo startupDirectory =
+                new DirectoryInfo(startupFolder);
+
+            bool runningFromVisualStudio =
+                startupDirectory.Name.Equals(
+                    "Debug", StringComparison.OrdinalIgnoreCase) ||
+                startupDirectory.Name.Equals(
+                    "Release", StringComparison.OrdinalIgnoreCase);
+
+            if (runningFromVisualStudio &&
+                startupDirectory.Parent != null &&
+                startupDirectory.Parent.Name.Equals(
+                    "bin", StringComparison.OrdinalIgnoreCase))
+            {
+                dataFolder = Path.GetFullPath(
+                    Path.Combine(startupFolder, @"..\..\Data"));
+            }
+            else
+            {
+                dataFolder = Path.Combine(startupFolder, "Data");
+            }
 
             archiveService = new RateArchiveService();
             fileStorage = new JsonFileService();
