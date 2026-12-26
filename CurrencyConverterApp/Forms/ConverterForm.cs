@@ -81,7 +81,7 @@ namespace CurrencyConverterApp.Forms
 
                 // قراءة ملفات الأسعار من مجلد Data
                 string dataFolder = Path.GetFullPath(
-                Path.Combine(Application.StartupPath, @"..\..\Data"));
+                    Path.Combine(Application.StartupPath, @"..\..\Data"));
 
                 // إنشاء خدمة جديدة لضمان قراءة الملفات من جديد
                 archiveService = new RateArchiveService();
@@ -97,7 +97,7 @@ namespace CurrencyConverterApp.Forms
                     latestRates.Rates.Count == 0)
                 {
                     lblLatestDate.Text =
-                        "لا توجد بيانات أسعار متاحة";
+                        "لا توجد بيانات أسعار متاحة.";
 
                     lblConversionMessage.Text =
                         "لا توجد أسعار عملات متاحة.";
@@ -176,7 +176,7 @@ namespace CurrencyConverterApp.Forms
                 txtResult.Clear();
 
                 lblLatestDate.Text =
-                    "تعذر تحميل بيانات الأسعار";
+                    "تعذر تحميل بيانات الأسعار.";
 
                 lblConversionMessage.Text =
                     "تعذر تحميل أسعار العملات.";
@@ -268,7 +268,7 @@ namespace CurrencyConverterApp.Forms
                     txtResult.Clear();
 
                     lblConversionMessage.Text =
-                        "يرجى إدخال مبلغ رقمي صحيح أكبر من صفر.";
+                        "يرجى إدخال المبلغ المراد تحويله.";
 
                     return;
                 }
@@ -285,7 +285,7 @@ namespace CurrencyConverterApp.Forms
                     txtResult.Clear();
 
                     lblConversionMessage.Text =
-                        "المبلغ غير صحيح، يرجى إدخال أرقام فقط.";
+                        "يرجى إدخال مبلغ رقمي صحيح.";
 
                     return;
                 }
@@ -313,7 +313,7 @@ namespace CurrencyConverterApp.Forms
                     txtResult.Clear();
 
                     lblConversionMessage.Text =
-                        "يرجى اختيار عملتين مختلفتين لإتمام عملية التحويل.";
+                        "يرجى اختيار عملتين مختلفتين لإتمام التحويل.";
 
                     return;
                 }

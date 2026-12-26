@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using CurrencyConverterApp.Models;
 
 namespace CurrencyConverterApp.Services
@@ -18,8 +19,24 @@ namespace CurrencyConverterApp.Services
 
             string json = File.ReadAllText(filePath);
 
+            JObject jsonObject;
+
+            try
+            {
+                jsonObject = JObject.Parse(json);
+            }
+            catch (JsonException)
+            {
+                throw new InvalidDataException(
+                    "محتوى ملف JSON غير صالح");
+            }
+
+            if (!jsonObject.TryGetValue("base", out _))
+                throw new InvalidDataException(
+                    "ملف الأسعار لا يحتوي على العملة الأساسية");
+
             ExchangeRateData data =
-                JsonConvert.DeserializeObject<ExchangeRateData>(json);
+                jsonObject.ToObject<ExchangeRateData>();
 
             if (data == null)
                 throw new InvalidDataException(

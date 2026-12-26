@@ -13,7 +13,6 @@ namespace CurrencyConverterApp.Forms
     {
         private IExchangeRateProvider archiveService;
         private HistoricalAnalysisService historicalAnalysisService;
-        private Dictionary<string, string> currencyNames;
 
         public HistoricalAnalysisForm()
         {
@@ -22,24 +21,17 @@ namespace CurrencyConverterApp.Forms
             archiveService = new RateArchiveService();
             historicalAnalysisService = new HistoricalAnalysisService();
 
-            currencyNames = new Dictionary<string, string>
-            {
-                { "AED", "درهم إماراتي" },
-                { "BHD", "دينار بحريني" },
-                { "EGP", "جنيه مصري" },
-                { "ILS", "شيكل" },
-                { "JOD", "دينار أردني" },
-                { "KWD", "دينار كويتي" },
-                { "OMR", "ريال عماني" },
-                { "QAR", "ريال قطري" },
-                { "SAR", "ريال سعودي" },
-                { "TRY", "ليرة تركية" }
-            };
-
             LoadRatesArchive();
             SetupCurrencyComboBox();
 
-            ResetAnalysisDisplay();
+            if (cmbCurrency.SelectedIndex != -1)
+            {
+                DisplayHistoricalChart();
+            }
+            else
+            {
+                ResetAnalysisDisplay();
+            }
         }
 
         // تحميل أرشيف الأسعار
@@ -48,7 +40,7 @@ namespace CurrencyConverterApp.Forms
             try
             {
                 string dataFolder = Path.GetFullPath(
-                Path.Combine(Application.StartupPath, @"..\..\Data"));
+                    Path.Combine(Application.StartupPath, @"..\..\Data"));
 
                 archiveService.LoadFolder(dataFolder);
 
@@ -91,13 +83,33 @@ namespace CurrencyConverterApp.Forms
         {
             cmbCurrency.Items.Clear();
 
-            foreach (string currencyCode in currencyNames.Keys)
+            var archive = archiveService.GetArchive();
+
+            HashSet<string> currencies = new HashSet<string>();
+
+            foreach (var item in archive.Values)
+            {
+                foreach (string currencyCode in item.Rates.Keys)
+                {
+                    if (currencyCode != "USD")
+                        currencies.Add(currencyCode);
+                }
+            }
+
+            List<string> sortedCurrencies =
+                new List<string>(currencies);
+
+            sortedCurrencies.Sort();
+
+            foreach (string currencyCode in sortedCurrencies)
             {
                 cmbCurrency.Items.Add(currencyCode);
             }
 
-            if (cmbCurrency.Items.Count > 0)
+            if (cmbCurrency.Items.Contains("ILS"))
                 cmbCurrency.SelectedItem = "ILS";
+            else if (cmbCurrency.Items.Count > 0)
+                cmbCurrency.SelectedIndex = 0;
         }
 
         // تنفيذ التحليل عند الضغط على الزر

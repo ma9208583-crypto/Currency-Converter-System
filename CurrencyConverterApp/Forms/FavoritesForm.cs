@@ -42,8 +42,7 @@ namespace CurrencyConverterApp.Forms
             dgvFavorites.SelectionChanged +=
                 dgvFavorites_SelectionChanged;
 
-            dgvFavorites.CellDoubleClick +=
-                dgvFavorites_CellDoubleClick;
+            
 
    
 

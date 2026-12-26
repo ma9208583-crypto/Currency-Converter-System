@@ -11,6 +11,8 @@ namespace CurrencyConverterApp.Services
 
         private IFileStorage fileStorage;
 
+        public List<string> LoadErrors { get; private set; }
+
         public RateArchiveService()
             : this(new JsonFileService())
         {
@@ -23,6 +25,7 @@ namespace CurrencyConverterApp.Services
 
             archive = new SortedList<DateTime, ExchangeRateData>();
             this.fileStorage = fileStorage;
+            LoadErrors = new List<string>();
         }
 
         public void LoadFile(string filePath)
@@ -44,13 +47,22 @@ namespace CurrencyConverterApp.Services
                     "مجلد ملفات الأسعار غير موجود");
 
             archive.Clear();
+            LoadErrors.Clear();
 
             string[] files = Directory.GetFiles(
                 folderPath, "*.json");
 
             foreach (string file in files)
             {
-                LoadFile(file);
+                try
+                {
+                    LoadFile(file);
+                }
+                catch (Exception ex)
+                {
+                    LoadErrors.Add(
+                        Path.GetFileName(file) + ": " + ex.Message);
+                }
             }
         }
 

@@ -11,17 +11,24 @@ namespace CurrencyConverterApp.Forms
 {
     public partial class RatesForm : BaseForm
     {
-        private IExchangeRateProvider archiveService;
+        private RateArchiveService archiveService;
         private IFileStorage fileStorage;
         private Dictionary<string, string> currencyNames;
         private string dataFolder;
+
+        // منع تكرار رسالة التحذير خلال تشغيل البرنامج
+        private static bool loadWarningShown = false;
 
         public RatesForm()
         {
             InitializeComponent();
 
+            // تحميل الأرشيف بعد ظهور النافذة
+            this.Shown += (s, e) =>
+                BeginInvoke(new Action(LoadRatesArchive));
+
             dataFolder = Path.GetFullPath(
-            Path.Combine(Application.StartupPath, @"..\..\Data"));
+                Path.Combine(Application.StartupPath, @"..\..\Data"));
 
             archiveService = new RateArchiveService();
             fileStorage = new JsonFileService();
@@ -45,8 +52,6 @@ namespace CurrencyConverterApp.Forms
 
             cmbRatesDate.SelectedIndexChanged +=
                 (s, e) => DisplaySelectedRates();
-
-            LoadRatesArchive();
         }
 
         private void SetupRatesGrid()
@@ -85,6 +90,8 @@ namespace CurrencyConverterApp.Forms
                 archiveService.LoadFolder(dataFolder);
 
                 RefreshRatesDates();
+
+                ShowLoadErrors();
             }
             catch (Exception ex)
             {
@@ -94,6 +101,26 @@ namespace CurrencyConverterApp.Forms
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+        }
+
+        private void ShowLoadErrors()
+        {
+            if (loadWarningShown ||
+                archiveService.LoadErrors.Count == 0)
+                return;
+
+            // تسجيل ظهور التحذير لمنع تكراره
+            loadWarningShown = true;
+
+            string message =
+                "تعذّر تحميل بعض ملفات الأسعار:\n\n" +
+                string.Join("\n", archiveService.LoadErrors);
+
+            MessageBox.Show(
+                message,
+                "تحذير تحميل الأسعار",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
         }
 
         private void RefreshRatesDates()
@@ -183,9 +210,136 @@ namespace CurrencyConverterApp.Forms
             if (openFileDialog.ShowDialog() != DialogResult.OK)
                 return;
 
-            List<string> filesToCopy = new List<string>();
-            List<string> copiedFiles = new List<string>();
-            List<DateTime> importedDates = new List<DateTime>();
+            // عند اختيار ملف واحد: تنفيذ آلية الاستيراد القديمة
+            if (openFileDialog.FileNames.Length == 1)
+            {
+                List<string> filesToCopy = new List<string>();
+                List<string> copiedFiles = new List<string>();
+                List<DateTime> importedDates = new List<DateTime>();
+
+                try
+                {
+                    Directory.CreateDirectory(dataFolder);
+
+                    foreach (KeyValuePair<DateTime, ExchangeRateData> item
+                        in archiveService.GetArchive())
+                    {
+                        importedDates.Add(item.Key.Date);
+                    }
+
+                    // التحقق من الملف
+                    foreach (string filePath in openFileDialog.FileNames)
+                    {
+                        ExchangeRateData data =
+                            fileStorage.ReadExchangeRateFile(filePath);
+
+                        DateTime fileDate = data.Date.Date;
+
+                        if (importedDates.Contains(fileDate))
+                        {
+                            throw new Exception(
+                                "يوجد ملف في الأرشيف بتاريخ " +
+                                fileDate.ToString("dd-MM-yyyy") +
+                                " ولا يمكن استيراد تاريخ مكرر.");
+                        }
+
+                        importedDates.Add(fileDate);
+
+                        string sourcePath = Path.GetFullPath(filePath);
+
+                        string destinationPath = Path.GetFullPath(
+                            Path.Combine(
+                                dataFolder,
+                                Path.GetFileName(filePath)));
+
+                        if (!string.Equals(
+                            sourcePath,
+                            destinationPath,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (File.Exists(destinationPath))
+                            {
+                                throw new Exception(
+                                    "يوجد ملف بنفس الاسم داخل مجلد Data:\n" +
+                                    Path.GetFileName(filePath));
+                            }
+
+                            filesToCopy.Add(filePath);
+                        }
+                    }
+
+                    // نسخ الملف
+                    foreach (string filePath in filesToCopy)
+                    {
+                        string destinationPath = Path.Combine(
+                            dataFolder,
+                            Path.GetFileName(filePath));
+
+                        File.Copy(filePath, destinationPath, false);
+
+                        copiedFiles.Add(destinationPath);
+                    }
+
+                    // إعادة تحميل الأرشيف
+                    archiveService = new RateArchiveService();
+
+                    archiveService.LoadFolder(dataFolder);
+
+                    RefreshRatesDates();
+
+                    MessageBox.Show(
+                        "تم استيراد " +
+                        openFileDialog.FileNames.Length +
+                        " ملف JSON بنجاح.",
+                        "نجاح الاستيراد",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.None);
+                }
+                catch (Exception ex)
+                {
+                    // حذف الملفات المنسوخة عند فشل العملية
+                    foreach (string filePath in copiedFiles)
+                    {
+                        try
+                        {
+                            if (File.Exists(filePath))
+                                File.Delete(filePath);
+                        }
+                        catch
+                        {
+                            // تجاهل خطأ الحذف
+                        }
+                    }
+
+                    // إعادة بناء الأرشيف
+                    try
+                    {
+                        archiveService = new RateArchiveService();
+
+                        archiveService.LoadFolder(dataFolder);
+
+                        RefreshRatesDates();
+                    }
+                    catch
+                    {
+                        // الاحتفاظ برسالة الخطأ الأصلية
+                    }
+
+                    MessageBox.Show(
+                        "تعذر استيراد الملفات:\n" + ex.Message,
+                        "خطأ في الاستيراد",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+
+                return;
+            }
+
+            // عند اختيار أكثر من ملف: الاستيراد المستقل لكل ملف
+            List<string> importedFiles = new List<string>();
+            List<string> rejectedFiles = new List<string>();
+            List<DateTime> importedDatesForMultiple =
+                new List<DateTime>();
 
             try
             {
@@ -194,109 +348,94 @@ namespace CurrencyConverterApp.Forms
                 foreach (KeyValuePair<DateTime, ExchangeRateData> item
                     in archiveService.GetArchive())
                 {
-                    importedDates.Add(item.Key.Date);
+                    importedDatesForMultiple.Add(item.Key.Date);
                 }
 
-                // المرحلة الأولى: التحقق من جميع الملفات
                 foreach (string filePath in openFileDialog.FileNames)
                 {
-                    ExchangeRateData data =
-                        fileStorage.ReadExchangeRateFile(filePath);
-
-                    DateTime fileDate = data.Date.Date;
-
-                    if (importedDates.Contains(fileDate))
+                    try
                     {
-                        throw new Exception(
-                            "يوجد ملف في الأرشيف بتاريخ " +
-                            fileDate.ToString("dd-MM-yyyy") +
-                            " ولا يمكن استيراد تاريخ مكرر.");
-                    }
+                        ExchangeRateData data =
+                            fileStorage.ReadExchangeRateFile(filePath);
 
-                    importedDates.Add(fileDate);
+                        DateTime fileDate = data.Date.Date;
 
-                    string sourcePath = Path.GetFullPath(filePath);
+                        if (importedDatesForMultiple.Contains(fileDate))
+                        {
+                            throw new Exception(
+                                "تاريخ مكرر: " +
+                                fileDate.ToString("dd-MM-yyyy"));
+                        }
 
-                    string destinationPath = Path.GetFullPath(
-                        Path.Combine(
-                            dataFolder,
-                            Path.GetFileName(filePath)));
+                        string sourcePath = Path.GetFullPath(filePath);
 
-                    if (!string.Equals(
-                        sourcePath,
-                        destinationPath,
-                        StringComparison.OrdinalIgnoreCase))
-                    {
+                        string destinationPath = Path.GetFullPath(
+                            Path.Combine(
+                                dataFolder,
+                                Path.GetFileName(filePath)));
+
+                        if (string.Equals(
+                            sourcePath,
+                            destinationPath,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            throw new Exception(
+                                "الملف موجود بالفعل داخل مجلد Data.");
+                        }
+
                         if (File.Exists(destinationPath))
                         {
                             throw new Exception(
-                                "يوجد ملف بنفس الاسم داخل مجلد Data:\n" +
-                                Path.GetFileName(filePath));
+                                "يوجد ملف بنفس الاسم داخل مجلد Data.");
                         }
 
-                        filesToCopy.Add(filePath);
+                        File.Copy(filePath, destinationPath, false);
+
+                        importedFiles.Add(Path.GetFileName(filePath));
+                        importedDatesForMultiple.Add(fileDate);
+                    }
+                    catch (Exception ex)
+                    {
+                        rejectedFiles.Add(
+                            Path.GetFileName(filePath) +
+                            " — " + ex.Message);
                     }
                 }
 
-                // المرحلة الثانية: نسخ الملفات
-                foreach (string filePath in filesToCopy)
-                {
-                    string destinationPath = Path.Combine(
-                        dataFolder,
-                        Path.GetFileName(filePath));
-
-                    File.Copy(filePath, destinationPath, false);
-
-                    copiedFiles.Add(destinationPath);
-                }
-
-                // المرحلة الثالثة: إعادة تحميل الأرشيف
+                // إعادة تحميل الأرشيف بعد انتهاء المحاولات
                 archiveService = new RateArchiveService();
 
                 archiveService.LoadFolder(dataFolder);
 
                 RefreshRatesDates();
 
-                MessageBox.Show(
+                // إعداد رسالة النتيجة
+                string message =
                     "تم استيراد " +
-                    openFileDialog.FileNames.Length +
-                    " ملف JSON بنجاح.",
-                    "نجاح الاستيراد",
+                    importedFiles.Count +
+                    " ملف بنجاح.";
+
+                if (rejectedFiles.Count > 0)
+                {
+                    message +=
+                        "\n\nتعذّر استيراد " +
+                        rejectedFiles.Count +
+                        " ملف:\n\n" +
+                        string.Join("\n", rejectedFiles);
+                }
+
+                MessageBox.Show(
+                    message,
+                    "نتيجة الاستيراد",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.None);
+                    rejectedFiles.Count > 0
+                        ? MessageBoxIcon.Warning
+                        : MessageBoxIcon.None);
             }
             catch (Exception ex)
             {
-                // حذف الملفات المنسوخة عند فشل العملية
-                foreach (string filePath in copiedFiles)
-                {
-                    try
-                    {
-                        if (File.Exists(filePath))
-                            File.Delete(filePath);
-                    }
-                    catch
-                    {
-                        // تجاهل خطأ الحذف
-                    }
-                }
-
-                // إعادة بناء الأرشيف من الملفات الموجودة
-                try
-                {
-                    archiveService = new RateArchiveService();
-
-                    archiveService.LoadFolder(dataFolder);
-
-                    RefreshRatesDates();
-                }
-                catch
-                {
-                    // الاحتفاظ برسالة الخطأ الأصلية
-                }
-
                 MessageBox.Show(
-                    "تعذر استيراد الملفات:\n" + ex.Message,
+                    "حدث خطأ أثناء عملية الاستيراد:\n" + ex.Message,
                     "خطأ في الاستيراد",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
