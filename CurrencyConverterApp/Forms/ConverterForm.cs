@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Windows.Forms;
 using CurrencyConverterApp.Models;
 using CurrencyConverterApp.Services;
@@ -15,7 +14,6 @@ namespace CurrencyConverterApp.Forms
         private FavoritesService favoritesService;
 
         private ExchangeRateData latestRates;
-        private Dictionary<string, string> currencyNames;
 
         private bool isLoadingCurrencies = false;
         private bool isUpdatingSelection = false;
@@ -26,25 +24,31 @@ namespace CurrencyConverterApp.Forms
 
         // المُنشئ الافتراضي للمصمم
         public ConverterForm()
-            : this(new FavoritesService(), null, null)
+            : this(new FavoritesService(), null, null, null)
         {
         }
 
-        // المُنشئ الذي يستقبل خدمة المفضلة المشتركة
-        public ConverterForm(FavoritesService favoritesService)
-            : this(favoritesService, null, null)
+        // المُنشئ الذي يستقبل الخدمات المشتركة
+        public ConverterForm(
+            FavoritesService favoritesService,
+            IExchangeRateProvider rateProvider)
+            : this(favoritesService, rateProvider, null, null)
         {
         }
 
         // المُنشئ الذي يستقبل زوج العملات من المفضلة
         public ConverterForm(
             FavoritesService favoritesService,
+            IExchangeRateProvider rateProvider,
             string fromCurrency,
             string toCurrency)
         {
             InitializeComponent();
 
-            archiveService = new RateArchiveService();
+            // استخدام مزود الأسعار المشترك القادم من MainForm
+            archiveService = rateProvider ??
+                AppDataHelper.CreateLoadedRateProvider();
+
             converterService = new CurrencyConverterService();
 
             this.favoritesService =
@@ -79,38 +83,6 @@ namespace CurrencyConverterApp.Forms
 
                 txtResult.Clear();
 
-                // تحديد مسار Data حسب بيئة التشغيل
-                string startupFolder = Application.StartupPath;
-
-                DirectoryInfo startupDirectory =
-                    new DirectoryInfo(startupFolder);
-
-                bool runningFromVisualStudio =
-                    startupDirectory.Name.Equals(
-                        "Debug", StringComparison.OrdinalIgnoreCase) ||
-                    startupDirectory.Name.Equals(
-                        "Release", StringComparison.OrdinalIgnoreCase);
-
-                string dataFolder;
-
-                if (runningFromVisualStudio &&
-                    startupDirectory.Parent != null &&
-                    startupDirectory.Parent.Name.Equals(
-                        "bin", StringComparison.OrdinalIgnoreCase))
-                {
-                    dataFolder = Path.GetFullPath(
-                        Path.Combine(startupFolder, @"..\..\Data"));
-                }
-                else
-                {
-                    dataFolder = Path.Combine(startupFolder, "Data");
-                }
-
-                // إنشاء خدمة جديدة لضمان قراءة الملفات من جديد
-                archiveService = new RateArchiveService();
-
-                archiveService.LoadFolder(dataFolder);
-
                 // الحصول على أحدث سجل حسب التاريخ
                 latestRates = archiveService.GetLatestRates();
 
@@ -132,33 +104,12 @@ namespace CurrencyConverterApp.Forms
                 lblLatestDate.Text =
                     latestRates.Date.ToString("yyyy-MM-dd");
 
-                // أسماء العملات
-                currencyNames = new Dictionary<string, string>
-                {
-                    { "AED", "درهم إماراتي" },
-                    { "BHD", "دينار بحريني" },
-                    { "EGP", "جنيه مصري" },
-                    { "ILS", "شيكل" },
-                    { "JOD", "دينار أردني" },
-                    { "KWD", "دينار كويتي" },
-                    { "OMR", "ريال عماني" },
-                    { "QAR", "ريال قطري" },
-                    { "SAR", "ريال سعودي" },
-                    { "TRY", "ليرة تركية" },
-                    { "USD", "دولار أمريكي" }
-                };
-
                 // تحميل العملات من أحدث سجل
                 foreach (KeyValuePair<string, decimal> rate
                     in latestRates.Rates)
                 {
-                    string currencyName;
-
-                    if (!currencyNames.TryGetValue(
-                        rate.Key, out currencyName))
-                    {
-                        currencyName = rate.Key;
-                    }
+                    string currencyName =
+                        AppDataHelper.GetCurrencyName(rate.Key);
 
                     string currencyItem =
                         rate.Key + " - " + currencyName;

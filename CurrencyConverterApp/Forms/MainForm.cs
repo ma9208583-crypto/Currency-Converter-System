@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Windows.Forms;
+using CurrencyConverterApp.Models;
 using CurrencyConverterApp.Services;
 
 namespace CurrencyConverterApp.Forms
@@ -14,6 +15,9 @@ namespace CurrencyConverterApp.Forms
         // خدمة المفضلة المشتركة
         private FavoritesService favoritesService;
 
+        // مزود الأسعار المشترك بين جميع النوافذ
+        private IExchangeRateProvider rateProvider;
+
         public MainForm()
         {
             InitializeComponent();
@@ -23,39 +27,60 @@ namespace CurrencyConverterApp.Forms
 
             favoritesService = new FavoritesService();
 
+            rateProvider = new RateArchiveService();
+
+            LoadSharedArchive();
+
             // جعل البطاقات قابلة للضغط بالكامل
             MakeCardClickable(pnlRatesCard, () =>
-                OpenChildForm(new RatesForm()));
+                OpenChildForm(new RatesForm(rateProvider)));
 
             MakeCardClickable(pnlConverterCard, () =>
-                OpenChildForm(new ConverterForm(favoritesService)));
+                OpenChildForm(new ConverterForm(favoritesService, rateProvider)));
 
             MakeCardClickable(pnlFavoritesCard, () =>
                 OpenFavoritesPage());
 
             MakeCardClickable(pnlHistoryCard, () =>
-                OpenChildForm(new HistoricalAnalysisForm()));
+                OpenChildForm(new HistoricalAnalysisForm(rateProvider)));
 
             // أزرار القائمة الجانبية
             btnHome.Click += (s, e) => ShowHome();
 
             btnRates.Click += (s, e) =>
-                OpenChildForm(new RatesForm());
+                OpenChildForm(new RatesForm(rateProvider));
 
             btnConverter.Click += (s, e) =>
-                OpenChildForm(new ConverterForm(favoritesService));
+                OpenChildForm(new ConverterForm(favoritesService, rateProvider));
 
             btnFavorites.Click += (s, e) =>
                 OpenFavoritesPage();
 
             btnHistory.Click += (s, e) =>
-                OpenChildForm(new HistoricalAnalysisForm());
+                OpenChildForm(new HistoricalAnalysisForm(rateProvider));
 
             btnLogout.Click += (s, e) =>
             {
                 favoritesService.ClearFavorites();
                 this.Close();
             };
+        }
+
+        // قراءة ملفات الأسعار مرة واحدة عند فتح النافذة الرئيسية
+        private void LoadSharedArchive()
+        {
+            try
+            {
+                AppDataHelper.LoadArchive(rateProvider);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "حدث خطأ أثناء تحميل ملفات الأسعار:\n" + ex.Message,
+                    "خطأ",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
         // طي وفتح القائمة الجانبية
@@ -112,7 +137,8 @@ namespace CurrencyConverterApp.Forms
             form.UseFavoriteRequested += (from, to) =>
             {
                 OpenChildForm(
-                    new ConverterForm(favoritesService, from, to));
+                    new ConverterForm(
+                        favoritesService, rateProvider, from, to));
             };
 
             OpenChildForm(form);

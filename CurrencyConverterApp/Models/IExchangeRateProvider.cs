@@ -5,6 +5,8 @@ namespace CurrencyConverterApp.Models
 {
     public interface IExchangeRateProvider
     {
+        List<string> LoadErrors { get; }
+
         void LoadFolder(string folderPath);
 
         ExchangeRateData GetLatestRates();

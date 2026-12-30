@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Windows.Forms;
 using System.Windows.Forms.DataVisualization.Charting;
 using CurrencyConverterApp.Models;
@@ -14,11 +13,20 @@ namespace CurrencyConverterApp.Forms
         private IExchangeRateProvider archiveService;
         private HistoricalAnalysisService historicalAnalysisService;
 
+        // المُنشئ الافتراضي للمصمم
         public HistoricalAnalysisForm()
+            : this(null)
+        {
+        }
+
+        // المُنشئ الذي يستقبل مزود الأسعار المشترك
+        public HistoricalAnalysisForm(IExchangeRateProvider rateProvider)
         {
             InitializeComponent();
 
-            archiveService = new RateArchiveService();
+            archiveService = rateProvider ??
+                AppDataHelper.CreateLoadedRateProvider();
+
             historicalAnalysisService = new HistoricalAnalysisService();
 
             LoadRatesArchive();
@@ -26,7 +34,22 @@ namespace CurrencyConverterApp.Forms
 
             if (cmbCurrency.SelectedIndex != -1)
             {
-                DisplayHistoricalChart();
+                try
+                {
+                    DisplayHistoricalChart();
+                }
+                catch (Exception ex)
+                {
+                    // منع توقف النافذة عند فشل الرسم
+                    ResetAnalysisDisplay();
+
+                    MessageBox.Show(
+                        "تعذر عرض الرسم البياني للتحليل التاريخي:\n" +
+                        ex.Message,
+                        "خطأ",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
             }
             else
             {
@@ -34,40 +57,11 @@ namespace CurrencyConverterApp.Forms
             }
         }
 
-        // تحميل أرشيف الأسعار
+        // ضبط فترة التحليل من أرشيف الأسعار المشترك
         private void LoadRatesArchive()
         {
             try
             {
-                // تحديد مسار Data حسب بيئة التشغيل
-                string startupFolder = Application.StartupPath;
-
-                DirectoryInfo startupDirectory =
-                    new DirectoryInfo(startupFolder);
-
-                bool runningFromVisualStudio =
-                    startupDirectory.Name.Equals(
-                        "Debug", StringComparison.OrdinalIgnoreCase) ||
-                    startupDirectory.Name.Equals(
-                        "Release", StringComparison.OrdinalIgnoreCase);
-
-                string dataFolder;
-
-                if (runningFromVisualStudio &&
-                    startupDirectory.Parent != null &&
-                    startupDirectory.Parent.Name.Equals(
-                        "bin", StringComparison.OrdinalIgnoreCase))
-                {
-                    dataFolder = Path.GetFullPath(
-                        Path.Combine(startupFolder, @"..\..\Data"));
-                }
-                else
-                {
-                    dataFolder = Path.Combine(startupFolder, "Data");
-                }
-
-                archiveService.LoadFolder(dataFolder);
-
                 var archive = archiveService.GetArchive();
 
                 if (archive.Count == 0)
