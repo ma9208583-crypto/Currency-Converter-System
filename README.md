@@ -48,28 +48,25 @@
 - `Services/RateImportService.cs`: تنظيم عملية استيراد ملف JSON واحد أو عدة ملفات، والتحقق منها، والتعامل مع التراجع عند فشل العملية.
 - `Models/ImportResult.cs`: تمثيل نتيجة الاستيراد، بما يشمل الملفات المقبولة والملفات المرفوضة وأسباب الرفض.
 
-## تحميل النسخة التجريبية
+## تحميل المشروع
 
-يمكن تنزيل النسخة التجريبية الجاهزة للتشغيل من قسم الإصدارات في مستودع المشروع على GitHub:
+يمكن الوصول إلى المشروع والشيفرة المصدرية من خلال الروابط التالية:
 
-- **المستودع:** [Currency Converter System](https://github.com/USERNAME/REPOSITORY)
-- **الإصدارات:** [Releases](https://github.com/USERNAME/REPOSITORY/releases)
-- **تحميل ملف ZIP مباشرة:** [CurrencyConverterApp-Release.zip](https://github.com/USERNAME/REPOSITORY/releases/latest/download/CurrencyConverterApp-Release.zip)
+- **مستودع المشروع:** [Currency Converter System](https://github.com/ma9208583-crypto/Currency-Converter-System)
+- **تحميل الشيفرة المصدرية ZIP:** [Download Source Code](https://github.com/ma9208583-crypto/Currency-Converter-System/archive/refs/heads/main.zip)
+- **صفحة الإصدارات:** [GitHub Releases](https://github.com/ma9208583-crypto/Currency-Converter-System/releases)
 
-> **ملاحظة قبل النشر:** استبدل `USERNAME/REPOSITORY` باسم حساب GitHub واسم مستودع المشروع الفعليين، وتأكد من رفع ملف `CurrencyConverterApp-Release.zip` إلى صفحة إصدار على GitHub قبل مشاركة روابط التحميل.
+> ملاحظة: النسخة المصدرية متاحة للتنزيل. أما النسخة التشغيلية الجاهزة بصيغة ZIP فسيتم توفير رابطها ضمن صفحة Releases بعد رفع ملف الإصدار.
 
 ## طريقة تشغيل البرنامج
 
-1. نزّل ملف `CurrencyConverterApp-Release.zip` من صفحة الإصدارات.
-2. فك ضغط الملف في مجلد على جهاز Windows.
-3. افتح المجلد الناتج بعد فك الضغط.
-4. تأكد من وجود الملفات والمجلدات اللازمة بجانب الملف التنفيذي، ومنها:
-   - `CurrencyConverterApp.exe`
-   - `Newtonsoft.Json.dll`
-   - مجلد `Data` الذي يحتوي على ملفات JSON.
-   - `CurrencyConverterApp.exe.config` إذا كان المشروع يستخدم ملف إعدادات.
-5. شغّل `CurrencyConverterApp.exe`.
-6. سجّل الدخول باستخدام بيانات الحساب التعليمية الموضحة أدناه.
+1. نزّل الشيفرة المصدرية من المستودع.
+2. فك ضغط الملف الذي تم تنزيله.
+3. افتح ملف الحل `CurrencyConverterApp.slnx` باستخدام Visual Studio.
+4. تأكد من توفر .NET Framework 4.7.2 والمكتبات المطلوبة.
+5. نفّذ عملية Build للمشروع.
+6. شغّل البرنامج من Visual Studio أو من الملف التنفيذي الناتج.
+7. سجّل الدخول باستخدام بيانات الحساب التعليمية الموضحة أدناه.
 
 ### بيانات الدخول التعليمية
 
@@ -84,7 +81,9 @@
 
 - نظام تشغيل **Windows**.
 - تثبيت **.NET Framework 4.7.2** أو إصدار متوافق أحدث.
-- الاحتفاظ بمجلد `Data` والمكتبات والملفات المرفقة مع النسخة التجريبية بجانب الملف التنفيذي.
+- توفر المكتبة `Newtonsoft.Json.dll`.
+- الاحتفاظ بمجلد `Data` الذي يحتوي على ملفات JSON.
+- الاحتفاظ بملفات الإعدادات والمكتبات المطلوبة بجانب الملف التنفيذي عند تشغيل النسخة المترجمة.
 
 ## مصدر بيانات أسعار الصرف
 
@@ -94,7 +93,7 @@
 
 ## لقطات من التطبيق
 
-لإكمال العرض البصري للمشروع على GitHub، أضف لقطات شاشة فعلية من التطبيق داخل مجلد `docs/images/`، ثم أزل التعليقات عن الأسطر المناسبة أدناه بعد حفظ الصور بالأسماء نفسها:
+يمكن إضافة لقطات شاشة فعلية من واجهات التطبيق داخل مجلد `docs/images/`، واستخدام المسارات التالية بعد إضافة الصور:
 
 <!--
 ![لوحة التحكم الرئيسية](docs/images/main-dashboard.png)
