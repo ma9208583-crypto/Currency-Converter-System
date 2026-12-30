@@ -30,7 +30,7 @@
 | `AED` | الدرهم الإماراتي |
 | `BHD` | الدينار البحريني |
 | `EGP` | الجنيه المصري |
-| `ILS` | الشيكل |
+| `ILS` | الشيكل الإسرائيلي |
 | `JOD` | الدينار الأردني |
 | `KWD` | الدينار الكويتي |
 | `OMR` | الريال العُماني |
@@ -65,7 +65,7 @@
 يمكن الوصول إلى المشروع وتنزيل الشيفرة المصدرية والنسخة التشغيلية من خلال الروابط التالية:
 
 - **مستودع المشروع:** [Currency Converter System](https://github.com/ma9208583-crypto/Currency-Converter-System.git)
-- **أحدث إصدار والنسخة التشغيلية:** [تنزيل النسخة التشغيلية من GitHub](https://github.com/ma9208583-crypto/Currency-Converter-System/releases)
+- **تنزيل النسخة التشغيلية مباشرة:** [CurrencyConverterApp-Release.zip](https://github.com/ma9208583-crypto/Currency-Converter-System/releases/latest/download/CurrencyConverterApp-Release.zip)
 - **جميع الإصدارات:** [GitHub Releases](https://github.com/ma9208583-crypto/Currency-Converter-System/releases)
 - **الشيفرة المصدرية بصيغة ZIP:** [Download Source Code](https://github.com/ma9208583-crypto/Currency-Converter-System/archive/refs/heads/main.zip)
 
@@ -82,17 +82,15 @@
 
 لتشغيل النسخة التشغيلية دون الحاجة إلى فتح المشروع في Visual Studio، اتبع الخطوات التالية:
 
-1. افتح رابط [أحدث إصدار والنسخة التشغيلية](https://github.com/ma9208583-crypto/Currency-Converter-System/releases).
-2. انتقل إلى قسم **Assets**.
-3. نزّل ملف النسخة التشغيلية المضغوط بصيغة ZIP.
-4. فك ضغط الملف في مجلد على جهاز يعمل بنظام Windows.
-5. افتح المجلد الناتج بعد فك الضغط.
-6. تأكد من وجود الملفات والمجلدات التالية بجانب الملف التنفيذي:
+1. اضغط على رابط **تنزيل النسخة التشغيلية مباشرة** الموجود أعلاه.
+2. نزّل ملف ZIP وفك ضغطه في مجلد على جهاز يعمل بنظام Windows.
+3. افتح المجلد الناتج بعد فك الضغط.
+4. تأكد من وجود الملفات والمجلدات التالية بجانب الملف التنفيذي:
    - `CurrencyConverterApp.exe`
    - `Newtonsoft.Json.dll`
    - ملف إعدادات التطبيق.
    - مجلد `Data` الذي يحتوي على ملفات JSON.
-7. شغّل الملف `CurrencyConverterApp.exe`.
+5. شغّل الملف `CurrencyConverterApp.exe`.
 
 **ملاحظة:** يجب الاحتفاظ بجميع الملفات والمجلدات المرفقة مع البرنامج في أماكنها، وعدم فصل المكتبات أو مجلد البيانات عن الملف التنفيذي.
 
